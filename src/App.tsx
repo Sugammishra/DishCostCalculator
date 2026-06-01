@@ -21,6 +21,7 @@ import { calculateAllDishCosts, DishCostBreakdown } from './utils/calcEngine';
 import IngredientList from './components/IngredientList';
 import DishBuilder from './components/DishBuilder';
 import BackupRestore from './components/BackupRestore';
+import MenuTab from './components/MenuTab';
 // ThemeToggle removed to keep light mode only
 
 // Icons
@@ -48,8 +49,25 @@ export default function App() {
   const [mappings, setMappings] = useState<Record<string, DishIngredient[]>>({});
   const [dataLoading, setDataLoading] = useState(false);
 
-  // Main navigation tab ('recipes' | 'ingredients')
-  const [activeTab, setActiveTab2] = useState<'recipes' | 'ingredients'>('recipes');
+  // Main navigation tab ('recipes' | 'ingredients' | 'menu')
+  const [activeTab, setActiveTab2] = useState<'recipes' | 'ingredients' | 'menu'>('recipes');
+
+  // Interactive menu profit margin overrides mapping and fallback
+  const [defaultMargin, setDefaultMargin] = useState<number>(() => {
+    const saved = localStorage.getItem('recipeCostSelectedMargin');
+    return saved ? parseInt(saved, 10) : 30;
+  });
+
+  const [dishMargins, setDishMargins] = useState<Record<string, number>>(() => {
+    const saved = localStorage.getItem('dish_margins_map');
+    return saved ? JSON.parse(saved) : {};
+  });
+
+  const handleDishMarginChange = (dishId: string, margin: number) => {
+    const next = { ...dishMargins, [dishId]: margin };
+    setDishMargins(next);
+    localStorage.setItem('dish_margins_map', JSON.stringify(next));
+  };
 
   // Cloud Backups Modal dialog active state
   const [isBackupOpen, setIsBackupOpen] = useState(false);
@@ -109,6 +127,25 @@ export default function App() {
       setCalculatedCosts(results);
     }
   }, [ingredients, dishes, mappings]);
+
+  // Synchronize defaultMargin and dishMargins on activeTab switching
+  useEffect(() => {
+    const saved = localStorage.getItem('recipeCostSelectedMargin');
+    if (saved) {
+      const parsed = parseInt(saved, 10);
+      if (!isNaN(parsed)) {
+        setDefaultMargin(parsed);
+      }
+    }
+    const savedMap = localStorage.getItem('dish_margins_map');
+    if (savedMap) {
+      try {
+        setDishMargins(JSON.parse(savedMap));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  }, [activeTab]);
 
   // Read entire user dataset from Firestore
   const fetchUserData = async (uid: string) => {
@@ -271,6 +308,62 @@ export default function App() {
       return;
     }
 
+    if (activeTab === 'menu') {
+      if (dishes.length === 0) {
+        alert("No dishes available to export.");
+        return;
+      }
+
+      const customMarginsMapStr = localStorage.getItem('dish_margins_map');
+      const customMarginsMap = customMarginsMapStr ? JSON.parse(customMarginsMapStr) : {};
+
+      let csvContent = "";
+      const headers = [
+        "Dish Name",
+        "Type",
+        "Description",
+        "Portion Cost (INR)",
+        "Target Margin %",
+        "Selling Price (INR)",
+        "Target Profit (INR)"
+      ];
+      csvContent += headers.join(",") + "\n";
+
+      dishes.filter(d => !d.isBulk).forEach(dish => {
+        const breakdown = calculatedCosts[dish.id];
+        const servingCost = breakdown ? (breakdown.servingCost ?? breakdown.unitCost ?? 0) : 0;
+        const margin = customMarginsMap[dish.id] !== undefined ? customMarginsMap[dish.id] : defaultMargin;
+        const getSellPrice = (cost: number, marginPercent: number) => {
+          if (marginPercent >= 100) return 0;
+          return cost / (1 - marginPercent / 100);
+        };
+        const sellingPrice = getSellPrice(servingCost, margin);
+        const profit = sellingPrice - servingCost;
+        const dishType = dish.isBulk ? "Bulk Dish" : "Main Dish";
+
+        const row = [
+          escapeCSV(dish.name),
+          escapeCSV(dishType),
+          escapeCSV(dish.description || ''),
+          servingCost.toFixed(2),
+          `${margin}%`,
+          sellingPrice.toFixed(2),
+          profit.toFixed(2)
+        ];
+        csvContent += row.join(",") + "\n";
+      });
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.setAttribute("href", url);
+      link.setAttribute("download", `restaurant_menu_pricing_${new Date().toISOString().split('T')[0]}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      return;
+    }
+
     if (dishes.length === 0) {
       alert("No dishes available to export.");
       return;
@@ -278,6 +371,9 @@ export default function App() {
 
     const savedMarginStr = localStorage.getItem('recipeCostSelectedMargin');
     const selectedMargin = savedMarginStr ? parseInt(savedMarginStr, 10) : 30;
+
+    const customMarginsMapStr = localStorage.getItem('dish_margins_map');
+    const customMarginsMap = customMarginsMapStr ? JSON.parse(customMarginsMapStr) : {};
 
     let csvContent = "";
     const headers = [
@@ -318,7 +414,8 @@ export default function App() {
         return cost / (1 - marginPercent / 100);
       };
 
-      const sellingPrice = getSellPrice(servingCost, selectedMargin);
+      const actualMargin = customMarginsMap[dish.id] !== undefined ? customMarginsMap[dish.id] : selectedMargin;
+      const sellingPrice = getSellPrice(servingCost, actualMargin);
       const profit = sellingPrice - servingCost;
 
       const baseRowCells = [
@@ -331,7 +428,7 @@ export default function App() {
         escapeCSV(yieldUnit),
         totalCost.toFixed(2),
         servingCost.toFixed(2),
-        `${selectedMargin}%`,
+        `${actualMargin}%`,
         sellingPrice.toFixed(2),
         profit.toFixed(2)
       ];
@@ -490,6 +587,19 @@ export default function App() {
                 <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-600 dark:bg-indigo-400 rounded-full" />
               )}
             </button>
+            <button
+              onClick={() => setActiveTab2('menu')}
+              className={`text-xs font-black select-none cursor-pointer transition-all h-full flex items-center relative ${
+                activeTab === 'menu'
+                  ? 'text-indigo-600 dark:text-indigo-400'
+                  : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
+              }`}
+            >
+              Menu
+              {activeTab === 'menu' && (
+                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-600 dark:bg-indigo-400 rounded-full" />
+              )}
+            </button>
           </div>
         </div>
 
@@ -500,10 +610,10 @@ export default function App() {
           <button
             onClick={handleExportCSV}
             className="px-3 py-1.5 border border-slate-205 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-350 hover:bg-slate-50 hover:scale-[1.01] rounded-lg text-2xs font-bold leading-none cursor-pointer transition-all flex items-center gap-1 shrink-0 h-8 shadow-3xs"
-            title={activeTab === 'ingredients' ? "Download CSV Ingredients Catalog" : "Download CSV Costing Sheet"}
+            title={activeTab === 'ingredients' ? "Download CSV Ingredients Catalog" : activeTab === 'menu' ? "Download CSV Menu Catalog" : "Download CSV Costing Sheet"}
           >
             <Download className="h-3 w-3" />
-            {activeTab === 'ingredients' ? "↓ Extract Ingredients" : "↓ Excel"}
+            {activeTab === 'ingredients' ? "↓ Extract Ingredients" : activeTab === 'menu' ? "↓ Extract Menu" : "↓ Excel"}
           </button>
 
           {/* Cloud Backups triggers modal dialog overlay */}
@@ -578,6 +688,16 @@ export default function App() {
                 ingredients={ingredients}
                 onIngredientsChange={handleIngredientsChange}
                 userId={user.uid}
+              />
+            )}
+
+            {activeTab === 'menu' && (
+              <MenuTab
+                dishes={dishes}
+                calculatedCosts={calculatedCosts}
+                dishMargins={dishMargins}
+                onMarginChange={handleDishMarginChange}
+                defaultMargin={defaultMargin}
               />
             )}
           </div>

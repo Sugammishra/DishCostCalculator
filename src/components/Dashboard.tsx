@@ -82,6 +82,9 @@ export default function Dashboard({
       const savedMarginStr = localStorage.getItem('recipeCostSelectedMargin');
       const selectedMargin = savedMarginStr ? parseInt(savedMarginStr, 10) : (100 - foodCostMultiplier);
 
+      const customMarginsMapStr = localStorage.getItem('dish_margins_map');
+      const customMarginsMap = customMarginsMapStr ? JSON.parse(customMarginsMapStr) : {};
+
       // Sheet 1: Master Ingredients
       const ingHeaders = [["Ingredient ID", "Ingredient Name", "Base Unit", "Price Per Base Unit (INR)", "Pinned Status"]];
       const ingRows = ingredients.map(ing => [
@@ -117,7 +120,8 @@ export default function Dashboard({
         const servingCost = bd ? (bd.servingCost ?? bd.unitCost) : 0;
         const category = dish.isBulk ? "Bulk Dish" : "Main Dish";
         
-        const sellingPrice = getSellPrice(servingCost, selectedMargin);
+        const actualMargin = customMarginsMap[dish.id] !== undefined ? customMarginsMap[dish.id] : selectedMargin;
+        const sellingPrice = getSellPrice(servingCost, actualMargin);
         const profit = sellingPrice - servingCost;
 
         return [
@@ -132,7 +136,7 @@ export default function Dashboard({
           dish.isBulk ? "servings" : (dish.yieldUnit || 'portion'),
           total,
           servingCost,
-          `${selectedMargin}%`,
+          `${actualMargin}%`,
           sellingPrice,
           profit
         ];
@@ -164,7 +168,8 @@ export default function Dashboard({
           const category = dish.isBulk ? "Bulk Dish" : "Main Dish";
           const servingCost = bd.servingCost ?? bd.unitCost;
           
-          const sellingPrice = getSellPrice(servingCost, selectedMargin);
+          const actualMargin = customMarginsMap[dish.id] !== undefined ? customMarginsMap[dish.id] : selectedMargin;
+          const sellingPrice = getSellPrice(servingCost, actualMargin);
           const profit = sellingPrice - servingCost;
 
           if (bd.ingredientDetails && bd.ingredientDetails.length > 0) {
@@ -175,7 +180,7 @@ export default function Dashboard({
                 dish.name,
                 category,
                 servingCost,
-                `${selectedMargin}%`,
+                `${actualMargin}%`,
                 sellingPrice,
                 profit,
                 detail.itemType === 'dish' ? 'Sub-Dish' : 'Raw Ingredient',
@@ -192,7 +197,7 @@ export default function Dashboard({
               dish.name,
               category,
               servingCost,
-              `${selectedMargin}%`,
+              `${actualMargin}%`,
               sellingPrice,
               profit,
               "",
