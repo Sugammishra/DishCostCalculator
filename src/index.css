@@ -1,0 +1,154 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap');
+@import "tailwindcss";
+
+@variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* LIGHT MODE NEUTRALS (Beautiful Warm Editorial Beige palette) */
+  --slate-50: #FAF5EB;     /* Core page base background (Classic beige) */
+  --slate-100: #F3EAD8;    /* Inner cards and wells */
+  --slate-150: #EADCBF;    /* Soft dividers and card edges */
+  --slate-200: #DFCEA6;    /* Distinct borders */
+  --slate-205: #D2BE94;    /* Medium distinct details */
+  --slate-300: #C4AB7D;    /* Active state outlines */
+  --slate-350: #B59A6D;
+  --slate-400: #9C6D72;    /* Muted secondary maroon */
+  --slate-405: #915C61;
+  --slate-450: #864A51;
+  --slate-500: #7A0010;    /* Muted label icons & secondary titles (Classic maroon) */
+  --slate-550: #70000C;
+  --slate-600: #660009;    /* Rich body text maroon */
+  --slate-650: #5B0007;
+  --slate-700: #510005;    /* Core body reading text (Beautiful dark burgundy/maroon) */
+  --slate-705: #4B0004;
+  --slate-800: #420003;    /* Bold typography titles */
+  --slate-805: #3A0002;
+  --slate-850: #330001;    /* Strong luxury headline maroon */
+  --slate-900: #2A0000;    /* Deepest maroon headlines */
+  --slate-950: #1F0000;    /* Absolute darkest maroon edge highlights */
+
+  /* LIGHT MODE BRAND ACCENT (Luxurious active Maroon) */
+  --accent-50: #FFF5F5;
+  --accent-100: #FFE5E6;
+  --accent-200: #FCD2D4;
+  --accent-300: #F8A4A9;
+  --accent-400: #F06A73;
+  --accent-500: #BF1D2F;
+  --accent-600: #800000;    /* Pure Royal Maroon */
+  --accent-700: #6B0000;    /* Dark hover Maroon */
+  --accent-750: #5C0000;
+  --accent-800: #4E0000;
+  --accent-850: #3E0000;
+  --accent-900: #2F0000;
+  --accent-950: #1E0000;
+}
+
+.dark {
+  /* DARK MODE NEUTRALS (Inky deep contrast space) */
+  --slate-950: #050608;    /* Pure absolute contrast background block */
+  --slate-900: #0E1017;    /* Sleek elevated card containers */
+  --slate-850: #161924;
+  --slate-800: #232737;    /* Distinct sharp borders for visibility */
+  --slate-805: #262B3D;
+  --slate-750: #30354C;
+  --slate-705: #F1F3FA;    /* Premium crisp headers */
+  --slate-700: #ECEEF5;
+  --slate-650: #E2E5F0;
+  --slate-600: #CED2E4;
+  --slate-550: #B9BFD8;
+  --slate-500: #A5ACC8;
+  --slate-450: #8D96B4;
+  --slate-405: #757EA0;
+  --slate-400: #9BA5C2;    /* Superb high readability secondary text */
+  --slate-350: #636C8B;
+  --slate-300: #3B425A;
+  --slate-250: #2E344B;
+  --slate-205: #292E43;
+  --slate-200: #212537;
+  --slate-150: #191C2A;
+  --slate-100: #F3F5FA;    /* Pure crisp core body reading text */
+  --slate-50: #FFFFFF;     /* Solid contrast text tags */
+
+  /* DARK MODE BRAND ACCENT (Highly glowing vivid Crimson / energetic ruby contrast) */
+  --accent-950: #FFF0F3;
+  --accent-900: #FFD4DE;
+  --accent-850: #FFAEC0;
+  --accent-800: #FF8BA0;
+  --accent-750: #FF6680;
+  --accent-700: #FF4D6D;
+  --accent-600: #E11D48;    /* Sharp, energetic electric crimson ruby */
+  --accent-500: #F43F5E;    /* Glowing focus borders or secondary interactive triggers */
+  --accent-400: #FF2E55;
+  --accent-300: #9E1B32;
+  --accent-200: #6F1525;
+  --accent-100: #401018;
+  --accent-50: #1A0D10;
+}
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Overwrite indigo key tracks to point directly to our custom Maroon/Crimson accents */
+  --color-indigo-50: var(--accent-50);
+  --color-indigo-100: var(--accent-100);
+  --color-indigo-200: var(--accent-200);
+  --color-indigo-300: var(--accent-300);
+  --color-indigo-400: var(--accent-400);
+  --color-indigo-500: var(--accent-500);
+  --color-indigo-600: var(--accent-600);
+  --color-indigo-700: var(--accent-700);
+  --color-indigo-750: var(--accent-750);
+  --color-indigo-800: var(--accent-800);
+  --color-indigo-850: var(--accent-850);
+  --color-indigo-900: var(--accent-900);
+  --color-indigo-950: var(--accent-950);
+
+  /* Overwrite slate key tracks to resolve layout parameters */
+  --color-slate-50: var(--slate-50);
+  --color-slate-100: var(--slate-100);
+  --color-slate-150: var(--slate-150);
+  --color-slate-200: var(--slate-200);
+  --color-slate-205: var(--slate-205);
+  --color-slate-300: var(--slate-300);
+  --color-slate-350: var(--slate-350);
+  --color-slate-400: var(--slate-400);
+  --color-slate-405: var(--slate-405);
+  --color-slate-450: var(--slate-450);
+  --color-slate-500: var(--slate-500);
+  --color-slate-550: var(--slate-550);
+  --color-slate-600: var(--slate-600);
+  --color-slate-650: var(--slate-650);
+  --color-slate-700: var(--slate-700);
+  --color-slate-705: var(--slate-705);
+  --color-slate-800: var(--slate-800);
+  --color-slate-805: var(--slate-805);
+  --color-slate-850: var(--slate-850);
+  --color-slate-900: var(--slate-900);
+  --color-slate-950: var(--slate-950);
+
+  /* Map the gray tracks perfectly in sync to avoid mismatches */
+  --color-gray-50: var(--slate-50);
+  --color-gray-100: var(--slate-100);
+  --color-gray-150: var(--slate-150);
+  --color-gray-200: var(--slate-200);
+  --color-gray-205: var(--slate-205);
+  --color-gray-300: var(--slate-300);
+  --color-gray-350: var(--slate-350);
+  --color-gray-400: var(--slate-400);
+  --color-gray-405: var(--slate-405);
+  --color-gray-450: var(--slate-450);
+  --color-gray-500: var(--slate-500);
+  --color-gray-550: var(--slate-550);
+  --color-gray-600: var(--slate-600);
+  --color-gray-650: var(--slate-650);
+  --color-gray-700: var(--slate-700);
+  --color-gray-705: var(--slate-705);
+  --color-gray-805: var(--slate-805);
+  --color-gray-800: var(--slate-800);
+  --color-gray-850: var(--slate-850);
+  --color-gray-900: var(--slate-900);
+  --color-gray-950: var(--slate-950);
+}
+
+

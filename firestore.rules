@@ -1,0 +1,96 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Reset Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Primitive Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(resourceData) {
+      return isSignedIn() && resourceData.ownerId == request.auth.uid;
+    }
+
+    function isValidId(id) {
+       return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // 3. Validation Blueprints
+    function isValidIngredient(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 128
+        && data.unit is string && data.unit.size() <= 32
+        && data.pricePerUnit is number && data.pricePerUnit >= 0
+        && data.ownerId == request.auth.uid;
+    }
+
+    function isValidDish(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 128
+        && (data.description == null || (data.description is string && data.description.size() <= 1024))
+        && (data.wastagePercent == null || (data.wastagePercent is number && data.wastagePercent >= 0 && data.wastagePercent <= 100))
+        && (data.prepCost == null || (data.prepCost is number && data.prepCost >= 0))
+        && (data.overheads == null || (data.overheads is number && data.overheads >= 0))
+        && (data.yieldQuantity == null || (data.yieldQuantity is number && data.yieldQuantity >= 0))
+        && (data.yieldUnit == null || (data.yieldUnit is string && data.yieldUnit.size() <= 32))
+        && data.ownerId == request.auth.uid;
+    }
+
+    function isValidDishIngredient(data, parentDishId) {
+      return data.dishId == parentDishId
+        && (data.itemType == 'ingredient' || data.itemType == 'dish')
+        && data.itemId is string && data.itemId.size() <= 128
+        && data.quantity is number && data.quantity >= 0
+        && data.unit is string && data.unit.size() <= 32;
+    }
+
+    function isValidBackup(data) {
+      return data.ownerId == request.auth.uid
+        && data.dataJson is string && data.dataJson.size() <= 1000000;
+    }
+
+    // --- Core Master Path Matching ---
+    match /ingredients/{ingredientId} {
+      allow create: if isSignedIn() && isValidId(ingredientId) && isValidIngredient(incoming());
+      allow read, delete: if isOwner(existing());
+      allow update: if isOwner(existing()) && isValidIngredient(incoming())
+                       && incoming().ownerId == existing().ownerId;
+    }
+
+    match /dishes/{dishId} {
+      allow create: if isSignedIn() && isValidId(dishId) && isValidDish(incoming());
+      allow read, delete: if isOwner(existing());
+      allow update: if isOwner(existing()) && isValidDish(incoming())
+                       && incoming().ownerId == existing().ownerId;
+
+      // Relational Master Gate Security for Subcollection
+      match /ingredients/{itemId} {
+        allow create: if isSignedIn() && isValidId(itemId) 
+                         && isValidDishIngredient(incoming(), dishId)
+                         && get(/databases/$(database)/documents/dishes/$(dishId)).data.ownerId == request.auth.uid;
+        allow read, delete: if isSignedIn() 
+                               && get(/databases/$(database)/documents/dishes/$(dishId)).data.ownerId == request.auth.uid;
+        allow update: if isSignedIn() 
+                         && isValidDishIngredient(incoming(), dishId)
+                         && get(/databases/$(database)/documents/dishes/$(dishId)).data.ownerId == request.auth.uid;
+      }
+    }
+
+    match /backups/{backupId} {
+      allow create: if isSignedIn() && isValidId(backupId) && isValidBackup(incoming());
+      allow read, delete: if isOwner(existing());
+      allow update: if isOwner(existing()) && isValidBackup(incoming())
+                       && incoming().ownerId == existing().ownerId;
+    }
+  }
+}

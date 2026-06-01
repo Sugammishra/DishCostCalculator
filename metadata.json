@@ -1,0 +1,6 @@
+{
+  "name": "Restaurant Cost Calculator",
+  "description": "Culinary cost calculator for tracking master raw ingredients, overheads, labor preparation fees, and wastage rates. Supports multi-level nested recipes with automatic real-time metric cascades.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

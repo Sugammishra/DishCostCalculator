@@ -1,0 +1,86 @@
+{
+  "entities": {
+    "Ingredient": {
+      "title": "Master Ingredient",
+      "description": "A master record for a raw cooking ingredient.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The unique ID of the ingredient" },
+        "name": { "type": "string", "description": "The human-readable name of the ingredient" },
+        "unit": { "type": "string", "description": "Base unit of measure, e.g. kg, g, ml, l, piece" },
+        "pricePerUnit": { "type": "number", "description": "Cost per unit decimal value" },
+        "pinned": { "type": "boolean", "description": "Whether this item is pinned to the top of lists" },
+        "order": { "type": "number", "description": "Dragging or manual layout index" },
+        "ownerId": { "type": "string", "description": "The authenticated user UID who creator/owns this template" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server authenticated timestamp of last update" }
+      },
+      "required": ["name", "unit", "pricePerUnit", "ownerId"]
+    },
+    "Dish": {
+      "title": "Dish Recipe",
+      "description": "A dish recipe, consisting of general settings and metadata. Its constituent ingredients are managed as a subcollection to avoid unbounded arrays.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The unique ID of the dish" },
+        "name": { "type": "string", "description": "The human-readable name of the dish" },
+        "description": { "type": "string", "description": "Optional description of the recipe" },
+        "wastagePercent": { "type": "number", "description": "Ingredient wastage percentage (e.g. 5 for 5%)" },
+        "prepCost": { "type": "number", "description": "Flat rate preparation or labour cost" },
+        "overheads": { "type": "number", "description": "Flat rate overheads, utilities, or packaging" },
+        "yieldQuantity": { "type": "number", "description": "The total quantity yielded by this recipe" },
+        "yieldUnit": { "type": "string", "description": "The scale unit for the yield, e.g., pieces, portion, kg" },
+        "pinned": { "type": "boolean", "description": "Whether this dish is pinned to the top of lists" },
+        "order": { "type": "number", "description": "Dragging or listing layout index" },
+        "ownerId": { "type": "string", "description": "The authenticated user UID who owns this dish" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server authenticated timestamp of last update" }
+      },
+      "required": ["name", "ownerId"]
+    },
+    "DishIngredient": {
+      "title": "Dish Ingredient Detail",
+      "description": "An association record mapping an ingredient or another dish to a parent dish recipe.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Subcollection document ID" },
+        "dishId": { "type": "string", "description": "Matches parent dish ID" },
+        "itemType": { "type": "string", "enum": ["ingredient", "dish"], "description": "Differentiates raw ingredients from sub-dishes" },
+        "itemId": { "type": "string", "description": "Foreign key pointing to master ingredients or other dishes" },
+        "quantity": { "type": "number", "description": "Amount used in recipe" },
+        "unit": { "type": "string", "description": "Unit of measure used for this quantity (allows conversion from base)" },
+        "order": { "type": "number", "description": "Layout sort index inside the recipe ingredients builder" }
+      },
+      "required": ["dishId", "itemType", "itemId", "quantity", "unit"]
+    },
+    "DatabaseBackup": {
+      "title": "Cloud Backup Snapshot",
+      "description": "A historic snapshot of the client state, allowing instant backup restoration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Snapshot ID" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" },
+        "label": { "type": "string", "description": "Custom name or auto-labeled timestamp description" },
+        "dataJson": { "type": "string", "description": "Complete stringified JSON data representing the backup state" },
+        "ownerId": { "type": "string", "description": "UID of owner" }
+      },
+      "required": ["createdAt", "dataJson", "ownerId"]
+    }
+  },
+  "firestore": {
+    "/ingredients/{ingredientId}": {
+      "schema": "Ingredient",
+      "description": "Master list of all raw ingredients accessible to the business user."
+    },
+    "/dishes/{dishId}": {
+      "schema": "Dish",
+      "description": "Master list of top-level culinary dishes."
+    },
+    "/dishes/{dishId}/ingredients/{itemId}": {
+      "schema": "DishIngredient",
+      "description": "Specific ingredients used in this dish."
+    },
+    "/backups/{backupId}": {
+      "schema": "DatabaseBackup",
+      "description": "Chronological history of manual/automatic backups of ingredients and recipes."
+    }
+  }
+}
